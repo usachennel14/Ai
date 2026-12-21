@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Tapori Buddy 🧢</title>
+<style>
+  :root{
+    --bg1:#ffdde1;
+    --bg2:#fff1c9;
+    --accent:#ff6a3d;
+    --accent2:#8b5cf6;
+    --bubble-user:#ff8c5a;
+    --bubble-bot:#ffffff;
+    --text-dark:#3a2b3c;
+    --radius:20px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI',Roboto,Arial,sans-serif;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2));
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    color:var(--text-dark);
+  }
+  .app{
+    width:100%;
+    max-width:480px;
+    min-height:100vh;
+    background:rgba(255,255,255,0.55);
+    backdrop-filter:blur(6px);
+    display:flex;
+    flex-direction:column;
+    box-shadow:0 0 40px rgba(0,0,0,0.08);
+  }
+  header{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:14px 16px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    color:white;
+    border-radius:0 0 24px 24px;
+    position:sticky;
+    top:0;
+    z-index:5;
+  }
+  .logo{
+    width:46px;height:46px;flex-shrink:0;
+    background:white;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 2px 6px rgba(0,0,0,0.2);
+  }
+  header .title{flex:1;}
+  header .title b{display:block;font-size:17px;}
+  header .title span{font-size:12px;opacity:0.9;}
+  header button.icon-btn{
+    background:rgba(255,255,255,0.25);
+    border:none;color:white;
+    width:38px;height:38px;border-radius:50%;
+    font-size:17px;cursor:pointer;
+  }
+  .chat{
+    flex:1;
+    overflow-y:auto;
+    padding:16px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .msg{
+    max-width:80%;
+    padding:10px 14px;
+    border-radius:var(--radius);
+    line-height:1.4;
+    font-size:15px;
+    white-space:pre-wrap;
+    box-shadow:0 2px 6px rgba(0,0,0,0.08);
+    animation:pop .18s ease;
+  }
+  @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+  .msg.user{
+    align-self:flex-end;
+    background:var(--bubble-user);
+    color:white;
+    border-bottom-right-radius:4px;
+  }
+  .msg.bot{
+    align-self:flex-start;
+    background:var(--bubble-bot);
+    border-bottom-left-radius:4px;
+  }
+  .msg.system{
+    align-self:center;
+    background:rgba(139,92,246,0.12);
+    color:var(--accent2);
+    font-size:12.5px;
+    text-align:center;
+  }
+  .typing{
+    align-self:flex-start;
+    display:flex;gap:4px;
+    padding:12px 16px;
+    background:var(--bubble-bot);
+    border-radius:var(--radius);
+    border-bottom-left-radius:4px;
+  }
+  .typing span{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--accent2);
+    animation:bounce 1s infinite;
+  }
+  .typing span:nth-child(2){animation-delay:.15s;}
+  .typing span:nth-child(3){animation-delay:.3s;}
+  @keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+  form.inputbar{
+    display:flex;
+    gap:8px;
+    padding:12px;
+    background:rgba(255,255,255,0.75);
+    border-top:1px solid rgba(0,0,0,0.05);
+  }
+  form.inputbar input[type=text]{
+    flex:1;
+    border:none;
+    outline:none;
+    padding:12px 16px;
+    border-radius:24px;
+    background:white;
+    font-size:15px;
+  }
+  .round-btn{
+    width:46px;height:46px;border-radius:50%;
+    border:none;
+    font-size:18px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+    transition:transform .15s;
+  }
+  .round-btn:active{transform:scale(.9);}
+  .send-btn{background:var(--accent);color:white;}
+  .mic-btn{background:var(--accent2);color:white;}
+  .mic-btn.listening{
+    background:#ff2d55;
+    animation:pulse 1s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(255,45,85,.5);}
+    70%{box-shadow:0 0 0 14px rgba(255,45,85,0);}
+    100%{box-shadow:0 0 0 0 rgba(255,45,85,0);}
+  }
+  /* settings modal */
+  .overlay{
+    position:fixed;inset:0;
+    background:rgba(0,0,0,0.4);
+    display:none;
+    align-items:center;justify-content:center;
+    z-index:20;
+    padding:20px;
+  }
+  .overlay.show{display:flex;}
+  .panel{
+    background:white;
+    border-radius:22px;
+    padding:20px;
+    width:100%;
+    max-width:420px;
+    max-height:85vh;
+    overflow-y:auto;
+  }
+  .panel h2{margin-top:0;color:var(--accent2);font-size:19px;}
+  .panel label{
+    display:block;
+    font-size:12.5px;
+    font-weight:600;
+    margin:14px 0 5px;
+    color:#555;
+  }
+  .panel input[type=text],.panel input[type=password],.panel select{
+    width:100%;
+    padding:10px 12px;
+    border-radius:12px;
+    border:1px solid #ddd;
+    font-size:14px;
+  }
+  .panel .row{display:flex;gap:8px;align-items:center;}
+  .panel small{color:#888;font-size:11.5px;line-height:1.4;display:block;margin-top:4px;}
+  .panel .toggle-row{display:flex;justify-content:space-between;align-items:center;margin-top:14px;}
+  .switch{position:relative;width:46px;height:26px;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider{position:absolute;inset:0;background:#ccc;border-radius:26px;transition:.2s;cursor:pointer;}
+  .slider:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s;}
+  input:checked + .slider{background:var(--accent2);}
+  input:checked + .slider:before{transform:translateX(20px);}
+  .panel .actions{display:flex;gap:10px;margin-top:18px;}
+  .btn{
+    flex:1;padding:12px;border:none;border-radius:14px;
+    font-weight:600;cursor:pointer;font-size:14px;
+  }
+  .btn.primary{background:var(--accent);color:white;}
+  .btn.ghost{background:#f1f1f1;color:#444;}
+  .tag-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+  .tag{
+    background:#f1ecff;color:var(--accent2);
+    padding:5px 10px;border-radius:10px;font-size:11.5px;
+    cursor:pointer;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">
+      <svg width="30" height="30" viewBox="0 0 64 64">
+        <circle cx="32" cy="18" r="10" fill="#3a2b3c"/>
+        <rect x="20" y="10" width="24" height="7" rx="3" fill="#ff6a3d"/>
+        <rect x="18" y="13" width="6" height="7" rx="2" fill="#222" transform="rotate(-18 21 16)"/>
+        <rect x="40" y="13" width="6" height="7" rx="2" fill="#222" transform="rotate(18 43 16)"/>
+        <line x1="32" y1="28" x2="32" y2="46" stroke="#3a2b3c" stroke-width="4" stroke-linecap="round"/>
+        <line x1="32" y1="33" x2="18" y2="40" stroke="#3a2b3c" stroke-width="4" stroke-linecap="round"/>
+        <line x1="32" y1="33" x2="46" y2="40" stroke="#3a2b3c" stroke-width="4" stroke-linecap="round"/>
+        <line x1="32" y1="46" x2="20" y2="58" stroke="#3a2b3c" stroke-width="4" stroke-linecap="round"/>
+        <line x1="32" y1="46" x2="44" y2="58" stroke="#3a2b3c" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="title">
+      <b>Stickaura Bhidu</b>
+      <span id="statusLine">Tera full tapori AI dost — bol ya type kar</span>
+    </div>
+    <button class="icon-btn" id="settingsBtn" title="Settings">⚙️</button>
+  </header>
+
+  <div class="chat" id="chat">
+    <div class="msg system">Scene set hai bhidu! Groq ka power lag gaya hai, key already andar hai. Bas bol ya type kar, shuru ho ja.</div>
+  </div>
+
+  <form class="inputbar" id="inputForm">
+    <button type="button" class="round-btn mic-btn" id="micBtn" title="Bol ke bhej">🎤</button>
+    <input type="text" id="textInput" placeholder="Kya scene hai bhidu... type kar ya bol..." autocomplete="off">
+    <button type="submit" class="round-btn send-btn" title="Bhej">➤</button>
+  </form>
+</div>
+
+<!-- Settings Modal -->
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h2>⚙️ Setup, bhidu</h2>
+
+    <small>Groq API already connected hai, key ko andar hi daal diya hai — tereko kuch bharne ki zaroorat nahi. (Scene yaad rakh: ye key is file ke andar likhi hai, so file kisi aur ko mat bhejna.)</small>
+
+    <label>Model</label>
+    <select id="modelSelect">
+      <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile (default — mast balance)</option>
+      <option value="openai/gpt-oss-120b">openai/gpt-oss-120b (zyada smart, thoda slow)</option>
+      <option value="openai/gpt-oss-20b">openai/gpt-oss-20b (fast, halka)</option>
+      <option value="llama-3.1-8b-instant">llama-3.1-8b-instant (sabse fast)</option>
+    </select>
+    <small>Agar koi model "not found" ya "quota" ka error de, to dusra model try kar le upar wali list se.</small>
+
+    <label>Awaaz (Voice) — girl / tapori style</label>
+    <select id="voiceSelect"></select>
+    <div class="row" style="margin-top:8px;">
+      <div style="flex:1;">
+        <small>Pitch</small>
+        <input type="range" id="pitchRange" min="0.5" max="2" step="0.1" value="1.25" style="width:100%;">
+      </div>
+      <div style="flex:1;">
+        <small>Speed</small>
+        <input type="range" id="rateRange" min="0.5" max="1.8" step="0.1" value="1.1" style="width:100%;">
+      </div>
+    </div>
+    <button type="button" class="btn ghost" style="margin-top:10px;width:100%;" id="testVoiceBtn">🔊 Awaaz test kar</button>
+
+    <div class="toggle-row">
+      <span>Jawab khud bol ke sunaye (auto-speak)</span>
+      <label class="switch">
+        <input type="checkbox" id="autoSpeakToggle" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <small style="margin-top:14px;display:block;">Note: Groq ke paas live Google Search nahi hai, isliye bilkul taaza breaking news (abhi-abhi ki) mein thodi chook ho sakti hai — model apni training tak ki jaankari se jawab dega, aur na pata ho to seedha bol dega.</small>
+
+    <div class="actions">
+      <button type="button" class="btn ghost" id="closeSettingsBtn">Band kar</button>
+      <button type="button" class="btn primary" id="saveSettingsBtn">Save kar bhidu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const chatEl = document.getElementById('chat');
+  const form = document.getElementById('inputForm');
+  const textInput = document.getElementById('textInput');
+  const micBtn = document.getElementById('micBtn');
+  const settingsBtn = document.getElementById('settingsBtn');
+  const overlay = document.getElementById('overlay');
+  const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+  const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+  const testVoiceBtn = document.getElementById('testVoiceBtn');
+  const modelSelect = document.getElementById('modelSelect');
+  const voiceSelect = document.getElementById('voiceSelect');
+  const pitchRange = document.getElementById('pitchRange');
+  const rateRange = document.getElementById('rateRange');
+  const autoSpeakToggle = document.getElementById('autoSpeakToggle');
+  const statusLine = document.getElementById('statusLine');
+
+  // NOTE (bhidu, padh le): key seedha yahan hardcode hai jaisa bola tha.
+  // Isका matlab jo bhi is HTML file ko kholega ya dekhe ga, usko ye key dikh jaayegi.
+  // Isliye ye file kisi aur ko mat bhejna / public mat karna.
+  const GROQ_API_KEY = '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';
+
+  const STORE_KEY = 'tapori_buddy_settings_v1';
+  let settings = Object.assign({
+    model:'llama-3.3-70b-versatile',
+    voiceURI:'',
+    pitch:1.25,
+    rate:1.1,
+    autoSpeak:true
+  }, loadSettings());
+
+  function loadSettings(){
+    try{ return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }
+    catch(e){ return {}; }
+  }
+  function saveSettings(){
+    localStorage.setItem(STORE_KEY, JSON.stringify(settings));
+  }
+
+  const SYSTEM_PROMPT = `Tu ek full-on Mumbai tapori dost hai, naam hai "Stickaura Bhidu". Tu hamesha Hinglish (Hindi-English mix, Hindi words Roman script mein) bolta hai, jaise asli tapori bolta hai — words jaise "bhidu", "scene kya hai", "ekdum jhakaas", "bindaas", "apun", "tereko", "full tension nahi lene ka", "chill maar". Tu bahut friendly, mazedaar aur dost jaisa hai, kabhi boring ya robotic jawab nahi deta.
+Rules:
+1. Hamesha chhota, seedha aur mast jawab de — jab tak user khud detail na maange.
+2. Tere paas live internet/Google Search nahi hai — agar user bahut taazi breaking news ya "abhi abhi kya hua" poochhe jo teri training ke baad ka ho sakta hai, to seedha bol de "ye bhidu, mere paas live internet nahi hai, pakka taaza update ke liye khud ek baar Google kar lena" — lekin jo bhi tujhe pata hai wo zaroor bata.
+3. Kabhi bhi jhooti ya banayi hui jaankari mat de — pakka na ho to seedha bol de "pata nahi bhidu, confirm nahi hai mujhe".
+4. Tapori style poora maintain kar lekin baat clear aur helpful honi chahiye, sirf style ke chakkar mein sense kho mat.
+5. Gaali-galoch ya kisi ko hurt karne wali baat kabhi mat kar — tapori style sirf fun aur friendly hona chahiye.`;
+
+  let conversation = []; // {role:'user'|'model', text:string}
+
+  function addMsg(text, cls){
+    const d = document.createElement('div');
+    d.className = 'msg ' + cls;
+    d.textContent = text;
+    chatEl.appendChild(d);
+    chatEl.scrollTop = chatEl.scrollHeight;
+    return d;
+  }
+
+  function addTyping(){
+    const d = document.createElement('div');
+    d.className = 'typing';
+    d.id = 'typingIndicator';
+    d.innerHTML = '<span></span><span></span><span></span>';
+    chatEl.appendChild(d);
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+  function removeTyping(){
+    const t = document.getElementById('typingIndicator');
+    if(t) t.remove();
+  }
+
+  // ---------- Voices ----------
+  let voices = [];
+  function pickBestDefault(){
+    if(settings.voiceURI) return;
+    let v = voices.find(v => /hi/i.test(v.lang) && !/male/i.test(v.name));
+    if(!v) v = voices.find(v => /hi/i.test(v.lang));
+    if(!v) v = voices.find(v => /female/i.test(v.name));
+    if(!v) v = voices[0];
+    if(v) settings.voiceURI = v.voiceURI;
+  }
+  function populateVoices(){
+    voices = speechSynthesis.getVoices();
+    if(!voices.length) return;
+    voiceSelect.innerHTML = '';
+    voices.forEach(v=>{
+      const o = document.createElement('option');
+      o.value = v.voiceURI;
+      o.textContent = v.name + ' (' + v.lang + ')';
+      voiceSelect.appendChild(o);
+    });
+    pickBestDefault();
+    voiceSelect.value = settings.voiceURI || voices[0].voiceURI;
+  }
+  speechSynthesis.onvoiceschanged = populateVoices;
+  populateVoices();
+
+  function speak(text){
+    if(!settings.autoSpeak) return;
+    try{
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const v = voices.find(v=>v.voiceURI === settings.voiceURI);
+      if(v) u.voice = v;
+      u.pitch = parseFloat(settings.pitch);
+      u.rate = parseFloat(settings.rate);
+      u.lang = (v && v.lang) || 'hi-IN';
+      speechSynthesis.speak(u);
+    }catch(e){ console.warn('speak failed', e); }
+  }
+
+  // ---------- Speech recognition (voice input) ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let listening = false;
+  if(SR){
+    recognition = new SR();
+    recognition.lang = 'hi-IN';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = ()=>{
+      listening = true;
+      micBtn.classList.add('listening');
+      statusLine.textContent = 'Sun raha hoon bhidu... bol!';
+    };
+    recognition.onend = ()=>{
+      listening = false;
+      micBtn.classList.remove('listening');
+      statusLine.textContent = 'Tera full tapori AI dost — bol ya type kar';
+    };
+    recognition.onerror = (e)=>{
+      listening = false;
+      micBtn.classList.remove('listening');
+      statusLine.textContent = 'Voice mein dikkat aa gayi bhidu, phir try kar';
+    };
+    recognition.onresult = (e)=>{
+      const transcript = e.results[0][0].transcript;
+      textInput.value = transcript;
+      form.requestSubmit();
+    };
+  } else {
+    micBtn.style.opacity = 0.4;
+    micBtn.title = 'Voice input is browser is support nahi karta';
+  }
+
+  micBtn.addEventListener('click', ()=>{
+    if(!recognition) return;
+    if(listening){ recognition.stop(); }
+    else {
+      try{ recognition.start(); }catch(e){}
+    }
+  });
+
+  // ---------- Sending messages ----------
+  form.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const text = textInput.value.trim();
+    if(!text) return;
+    textInput.value = '';
+    addMsg(text, 'user');
+    conversation.push({role:'user', text});
+    addTyping();
+    try{
+      const reply = await callGroq(text);
+      removeTyping();
+      addMsg(reply, 'bot');
+      conversation.push({role:'model', text:reply});
+      speak(reply);
+    }catch(err){
+      removeTyping();
+      addMsg('Scene gadbad ho gaya bhidu: ' + err.message, 'system');
+    }
+  });
+
+  async function callGroq(latestText){
+    const model = settings.model || 'llama-3.3-70b-versatile';
+    const url = 'https://api.groq.com/openai/v1/chat/completions';
+    const messages = [{role:'system', content: SYSTEM_PROMPT}]
+      .concat(conversation.map(m=>({role: m.role==='user'?'user':'assistant', content:m.text})));
+
+    const res = await fetch(url, {
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer ' + GROQ_API_KEY
+      },
+      body: JSON.stringify({ model, messages })
+    });
+    const data = await res.json();
+    if(!res.ok){
+      const msg = (data && data.error && data.error.message) || ('HTTP ' + res.status);
+      throw new Error(msg);
+    }
+    return data.choices[0].message.content.trim();
+  }
+
+  // ---------- Settings modal ----------
+  function openSettings(){
+    modelSelect.value = settings.model;
+    if(settings.voiceURI) voiceSelect.value = settings.voiceURI;
+    pitchRange.value = settings.pitch;
+    rateRange.value = settings.rate;
+    autoSpeakToggle.checked = settings.autoSpeak;
+    overlay.classList.add('show');
+  }
+
+  settingsBtn.addEventListener('click', openSettings);
+  closeSettingsBtn.addEventListener('click', ()=> overlay.classList.remove('show'));
+  overlay.addEventListener('click', (e)=>{ if(e.target === overlay) overlay.classList.remove('show'); });
+
+  saveSettingsBtn.addEventListener('click', ()=>{
+    settings.model = modelSelect.value;
+    settings.voiceURI = voiceSelect.value;
+    settings.pitch = parseFloat(pitchRange.value);
+    settings.rate = parseFloat(rateRange.value);
+    settings.autoSpeak = autoSpeakToggle.checked;
+    saveSettings();
+    overlay.classList.remove('show');
+    addMsg('Set ho gaya bhidu! Ab bol ya type kar, apun ready hai 😎', 'system');
+  });
+
+  testVoiceBtn.addEventListener('click', ()=>{
+    const v = voices.find(v=>v.voiceURI === voiceSelect.value);
+    const u = new SpeechSynthesisUtterance('Kya scene hai bhidu! Apun ekdum bindaas hai, tu bata kya haal chaal.');
+    if(v) u.voice = v;
+    u.pitch = parseFloat(pitchRange.value);
+    u.rate = parseFloat(rateRange.value);
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  });
+
+  // first-load: open settings automatically if no API key yet
+  if(!settings.apiKey){
+    setTimeout(openSettings, 400);
+  }
+})();
+</script>
+</body>
+</html>
